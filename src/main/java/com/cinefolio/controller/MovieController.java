@@ -5,6 +5,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.validation.BindingResult;
+
+import jakarta.validation.Valid;
 
 import com.cinefolio.model.Movie;
 import com.cinefolio.service.MovieService;
@@ -39,17 +42,27 @@ public class MovieController {
         return "add-movie";
     }
 
-    // Save a new movie
+    // Validate and save a new movie
     @PostMapping("/movies/add")
-    public String addMovie(@ModelAttribute Movie movie) {
+    public String addMovie(
+            @Valid @ModelAttribute("movie") Movie movie,
+            BindingResult result) {
+
         movie.setId(null);
+
+        if (result.hasErrors()) {
+            return "add-movie";
+        }
+
         movieService.saveMovie(movie);
         return "redirect:/movies";
     }
 
     // Display the edit movie form
     @GetMapping("/movies/edit/{id}")
-    public String showEditForm(@PathVariable("id") Integer id, Model model) {
+    public String showEditForm(
+            @PathVariable("id") Integer id, Model model) {
+
         Movie movie = movieService.getMovieById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Movie not found"));
@@ -58,15 +71,23 @@ public class MovieController {
         return "edit-movie";
     }
 
-    // Update an existing movie
+    // Validate and update an existing movie
     @PostMapping("/movies/edit/{id}")
-    public String updateMovie(@PathVariable("id") Integer id,
-                              @ModelAttribute Movie movie) {
+    public String updateMovie(
+            @PathVariable("id") Integer id,
+            @Valid @ModelAttribute("movie") Movie movie,
+            BindingResult result) {
+
         movieService.getMovieById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Movie not found"));
 
         movie.setId(id);
+
+        if (result.hasErrors()) {
+            return "edit-movie";
+        }
+
         movieService.saveMovie(movie);
         return "redirect:/movies";
     }
